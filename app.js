@@ -18,4 +18,5 @@ app.use('/', indexRouter);
 app.use('/users', usersRouter);
 app.use('/subjects', subjectRouter);
 
+app.listen(3000);
 module.exports = app;
