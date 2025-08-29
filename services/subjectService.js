@@ -1,26 +1,62 @@
-const repo = require("../repositories/SubjectRepository");
-const {response} = require("express");
+const repo = require('../repositories/subjectRepository');
+function validateSubjectBody(body) {
+    if (!body || Object.keys(body).length === 0) {
+        const err = new Error('Bad Request: empty body');
+        err.status = 400;
+        throw err;
+    }
+    const { code, title, credit } = body;
+    if (!code || typeof code !== 'string') {
+        const err = new Error('Bad Request: subject_code is required');
+        err.status = 400;
+        throw err;
+    }
+    if (!title || typeof title !== 'string') {
+        const err = new Error('Bad Request: subject title is required');
+        err.status = 400;
+        throw err;
+    }
 
+}
 module.exports = {
-    getAllSubjects: function () {
-        return repo.getSubjects();
+    getAllSubjects: async function () {
+        const subjects = await repo.findAll();
+        return subjects;
     },
-    findById: function (id) {
-        subject = repo.getSubject(id);
-        if (!subject)
-            throw new Error(404, `Subject not found for ID ${id}`).status = 404;
+    getSubjectById: async function (id) {
+        const subject = await repo.findById(id);
+        if (!subject) {
+            const err = new Error(`Subject not found for ID ${id}`);
+            err.code = 'NOT_FOUND';
+            err.status = 404;
+            throw err;
+        }
         return subject;
     },
-    addSubject: function(subject) {
-        if(newSubject.id === undefind || newSubject === null || newSubject.id === "" ) {
-            return  res.status(400).json("Bad request: missing id");
-        }
-        if (repo.getSubjects(newSubject.id)) {
-            return  res.status(400).json("Bad request: duplicate id");
-        }
-        return repo.addSubject(subject);
+    addSubject: async function (newSubject) {
+        validateSubjectBody(newSubject);
+        // Enforce unique subject_code handled by DB unique constraint; let error bubble up to controller
+        const created = await repo.save(newSubject);
+        return created;
     },
-    updateSubject: function (id, project) {
+    updateSubject: async function (id, subject) {
+        validateSubjectBody(subject);
+        subject.id = id;
+        const updated = await repo.update(subject);
+        if (!updated) {
+            const err = new Error(`Subject not found for ID ${id}`);
+            err.status = 404;
+            throw err;
+        }
+        return updated;
     },
-    removeSubject: function (id) {}
+    removeSubject: async function (id) {
+        const removed = await repo.deleteById(id);
+        if (!removed) {
+            const err = new Error(`Subject not found for ID ${id}`);
+            err.status = 404;
+            throw err;
+        }
+        return removed;
+    },
 }
